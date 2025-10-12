@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flotech — Sistema Unificado</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Leaflet & SheetJS (CDN) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <!-- App scripts -->
+  <script defer src="js/common.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/airplug.js"></script>
+  <script defer src="js/produccion.js"></script>
+  <script defer src="js/admin.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <!-- Header minimal sin 'centillo' -->
+  <header class="fx header">
+    <div class="fx brand">
+      <img src="assets/Flotechlogo.jpg" alt="Flotech" class="logo" onerror="this.style.display='none'"/>
+      <div class="title">Flotech — Sistema Unificado</div>
+    </div>
+    <div class="fx right">
+      <button id="btnLang" class="btn ghost">EN</button>
+      <button id="btnLogout" class="btn danger hidden">Salir</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- LOGIN (AirPlug original, con logo) -->
+    <section id="secLogin" class="card login">
+      <div class="logo-box"><img src="assets/Flotechlogo.jpg" alt="Flotech" onerror="this.style.display='none'"/></div>
+      <h2 id="loginTitle" class="brand-text">Iniciar sesión</h2>
+      <label id="lblUser">Usuario</label>
+      <input id="inUser" placeholder="admin / leader / diver" autocomplete="username"/>
+      <label id="lblPass">Contraseña</label>
+      <input id="inPass" type="password" placeholder="••••••" autocomplete="current-password"/>
+      <div class="fx gap">
+        <button id="btnLogin" class="btn primary">Entrar</button>
+        <span id="loginError" class="error hidden">Usuario o contraseña incorrectos</span>
+      </div>
+    </section>
+
+    <!-- APP -->
+    <section id="secApp" class="hidden">
+      <nav class="tabs">
+        <button class="tab active" data-tab="airplug">🌎 AirPlug</button>
+        <button class="tab" data-tab="produccion">🧾 Producción</button>
+        <button class="tab" data-tab="admin">🛠️ Admin</button>
+      </nav>
+
+      <!-- AIRPLUG -->
+      <section id="tab-airplug" class="card">
+        <div class="grid g2">
+          <div>
+            <label id="lblSearch">Buscar dirección o 'lat,lng'</label>
+            <div class="fx gap">
+              <input id="apSearch" placeholder="Orlando, FL / 28.4,-81.5"/>
+              <button id="apBtnSearch" class="btn ghost">🔎</button>
+              <button id="apBtnGeo" class="btn ghost">📍</button>
+            </div>
+            <div id="apSearchInfo" class="muted">—</div>
+          </div>
+          <div>
+            <label id="lblActiveWO">WO activa (opcional)</label>
+            <input id="apActiveWO" placeholder="WO-123"/>
+            <div class="fx gap top">
+              <button id="apBtnCreatePin" class="btn primary">📍 Crear pin aquí</button>
+              <button id="apBtnExport" class="btn ghost">📤 Exportar Excel</button>
+            </div>
+          </div>
+        </div>
+        <div id="map"></div>
+        <h3 class="h3">Work Orders</h3>
+        <div id="apWOlist"></div>
+      </section>
+
+      <!-- PRODUCCIÓN -->
+      <section id="tab-produccion" class="card hidden">
+        <h3 id="prTitle" class="h3 brand-text">Registro de Producción</h3>
+        <div class="grid g3">
+          <div><label id="lDate">Fecha</label><input type="date" id="prDate"></div>
+          <div><label id="lClient">Cliente</label><input id="prClient"></div>
+          <div><label id="lSite">Job Site</label><input id="prSite"></div>
+          <div><label id="lSupervisor">Supervisor</label><input id="prSupervisor"></div>
+          <div><label id="lWO">Work Order</label><input id="prWO"></div>
+          <div><label id="lEmp">Empleados</label><input id="prEmployees"></div>
+          <div>
+            <label id="lType">Tipo de trabajo</label>
+            <select id="prType">
+              <option value="">Select</option>
+              <option>Sewer Pipe</option>
+              <option>Storm Drain</option>
+              <option>Concrete</option>
+              <option>Box Cleaning</option>
+              <option>Pipe Lining</option>
+              <option>Others</option>
+            </select>
+          </div>
+          <div><label id="lFeet">Pies inspeccionados</label><input type="number" id="prFeet"/></div>
+          <div><label id="lLink">Link Maps</label><input id="prLink" placeholder="https://maps.google.com/..."/></div>
+          <div><label id="lPump">Bomba de agua</label>
+            <select id="prPump">
+              <option value="">Select</option><option>2 inches</option><option>4 inches</option><option>6 inches</option><option>8 inches</option>
+            </select>
+          </div>
+        </div>
+        <div class="fx gap top">
+          <button id="prBtnAdd" class="btn primary">Agregar registro</button>
+          <button id="prBtnExportXLS" class="btn ghost">Exportar Excel</button>
+        </div>
+        <h3 class="h3">Mis Registros</h3>
+        <table id="prTable">
+          <thead><tr>
+            <th>Date</th><th>Customer</th><th>Job Site</th><th>Supervisor</th>
+            <th>WO</th><th>Employees</th><th>Type</th><th>Feet</th>
+            <th>Link</th><th>Vehicles</th><th>Pump</th><th>Acción</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- ADMIN -->
+      <section id="tab-admin" class="card hidden">
+        <h3 class="h3 brand-text">Panel de Administración</h3>
+        <div class="tabs sub">
+          <button class="tab active" data-subtab="users">Usuarios</button>
+          <button class="tab" data-subtab="records">Registros</button>
+          <button class="tab" data-subtab="merge">Unificar WO</button>
+        </div>
+
+        <!-- USERS -->
+        <div id="ad-users">
+          <div class="grid g3">
+            <div><label>Usuario</label><input id="adNewUser"></div>
+            <div><label>Contraseña</label><input id="adNewPass" type="password"></div>
+            <div><label>Nombre</label><input id="adNewFull"></div>
+            <div><label>Rol</label>
+              <select id="adNewRole">
+                <option value="diver">Buzo</option>
+                <option value="leader">Jefe de grupo</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </div>
+            <div><label>Equipo</label><input id="adNewTeam" placeholder="Team A"></div>
+            <div class="fx" style="align-items:end"><button id="adBtnCreate" class="btn primary">Crear usuario</button></div>
+          </div>
+          <h4 class="h4">Usuarios existentes</h4>
+          <table id="adUsersTable"><thead><tr>
+            <th>Usuario</th><th>Nombre</th><th>Rol</th><th>Equipo</th><th>Registros</th><th>Acciones</th>
+          </tr></thead><tbody></tbody></table>
+        </div>
+
+        <!-- RECORDS -->
+        <div id="ad-records" class="hidden">
+          <div class="grid g3">
+            <div><label>Usuario</label><select id="recUser"></select></div>
+            <div><label>Cliente</label><select id="recClient"></select></div>
+            <div><label>WO</label><input id="recWO"></div>
+            <div><label>Desde</label><input type="date" id="recFrom"></div>
+            <div><label>Hasta</label><input type="date" id="recTo"></div>
+          </div>
+          <div class="fx gap top"><button id="recExportXLS" class="btn ghost">Exportar Excel</button></div>
+          <table id="recTable"><thead><tr>
+            <th>User</th><th>Date</th><th>Customer</th><th>Job Site</th><th>Supervisor</th><th>WO</th><th>Employees</th><th>Type</th><th>Feet</th><th>Vehicles</th><th>Pump</th><th>Acciones</th>
+          </tr></thead><tbody></tbody></table>
+        </div>
+
+        <!-- MERGE -->
+        <div id="ad-merge" class="hidden">
+          <div class="grid g3">
+            <div><label>WO</label><input id="mgWO" placeholder="WO-123"></div>
+            <div><label>Cliente (canon)</label><input id="mgClient"></div>
+            <div><label>Team Leader (canon)</label><input id="mgLeader"></div>
+            <div><label>Job Site (canon)</label><input id="mgSite"></div>
+            <div><label>Fecha</label><input type="date" id="mgDate"></div>
+            <div><label>Notas</label><input id="mgNotes"></div>
+          </div>
+          <div class="fx gap top">
+            <button id="mgApply" class="btn primary">Unificar WO</button>
+            <button id="mgRefresh" class="btn ghost">Actualizar</button>
+          </div>
+          <table id="mgTable"><thead><tr>
+            <th>WO</th><th>Fuente</th><th>Cliente</th><th>Job Site</th><th>Leader</th><th>Fecha</th><th>Pines</th><th>Feet</th><th>Editar</th>
+          </tr></thead><tbody></tbody></table>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
